@@ -34,7 +34,7 @@ export function header(S, ui, canUndo) {
   const today = L.ymd(), isToday = ui.date === today;
   const { week, phase } = L.phaseForDate(S, ui.date);
   return `<div class="row between"><h1>Gain Tracker</h1>
-    ${btn("↶ Undo", { a: "undo" }, { disabled: !canUndo, aria: "Undo last change" })}</div>
+    <span class="row">${btn("↻", { a: "refresh" }, { aria: "Refresh: load the latest version of the app (your data is kept)" })}${btn("↶ Undo", { a: "undo" }, { disabled: !canUndo, aria: "Undo last change" })}</span></div>
   <div class="datebar">
     ${btn("◀", { a: "day", v: -1 }, { aria: "Previous day" })}
     <input type="date" value="${ui.date}" data-c="date" aria-label="Choose date" />

@@ -247,6 +247,12 @@ const tabForCategory = { meal: "today", weighin: "today", workout: "workout", ev
 const stateName = (s) => L.CHECK_STATUSES.find((x) => x.id === s)?.label || s;
 
 const handlers = {
+  // Home-screen apps have no reload button: drop the offline copy and fetch the newest files. Logged data (localStorage) is untouched.
+  async refresh() {
+    toast("Refreshing…", false);
+    try { for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.unregister(); for (const k of await caches?.keys?.() || []) await caches.delete(k); } catch {}
+    location.reload();
+  },
   undo() { if (store.undo()) toast("Undone", false); },
   tab: (d) => goTab(d.v),
   day: (d) => setDate(L.addDays(ui.date, +d.v)),
