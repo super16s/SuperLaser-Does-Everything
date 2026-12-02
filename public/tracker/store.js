@@ -5,7 +5,7 @@
 import {
   DEFAULT_PRESETS, DEFAULT_BOOSTERS, defaultReminders, REMINDER_CATEGORIES, YOGA_STAGES,
   ymd, localTz, stamp, getDay, currentPreset, setKey, PAIN,
-  SLOTS, LEGACY_PRESETS, RETIRED_DEFAULTS, inSlot, LADDERS, MAX_LOAD_LEVEL, canProgress, shownLadderVariant, progressLevel as L_progressLevel,
+  SLOTS, exercisesForDate, exerciseDef, LEGACY_PRESETS, RETIRED_DEFAULTS, inSlot, LADDERS, MAX_LOAD_LEVEL, canProgress, shownLadderVariant, progressLevel as L_progressLevel,
 } from "./logic.js";
 
 const KEY = "superlaser-tracker-v1";
@@ -279,6 +279,23 @@ export const actions = {
     if (!minutes || d.walk?.minutes === minutes) delete d.walk; else d.walk = { minutes, ...stamp() };
     prune(s, date);
   },
+  // Today's own workout: first edit copies the scheduled list, then you add/remove/reorder library exercises.
+  planEdit(s, date, fn) {
+    const d = day(s, date);
+    d.exPlan ||= exercisesForDate(s, date).map((e) => ({ id: e.id, sets: e.sets }));
+    fn(d.exPlan);
+  },
+  planAdd(s, date, exId) {
+    const def = exerciseDef(exId);
+    if (!def) return;
+    actions.planEdit(s, date, (p) => { if (!p.some((x) => x.id === exId)) p.push({ id: exId, sets: def.sets }); });
+  },
+  planRemove(s, date, exId) { actions.planEdit(s, date, (p) => { const i = p.findIndex((x) => x.id === exId); if (i >= 0) p.splice(i, 1); }); },
+  planSets(s, date, exId, delta) { actions.planEdit(s, date, (p) => { const x = p.find((e) => e.id === exId); if (x) x.sets = Math.max(1, Math.min(10, x.sets + delta)); }); },
+  planMove(s, date, exId, dir) {
+    actions.planEdit(s, date, (p) => { const i = p.findIndex((x) => x.id === exId), j = i + dir; if (i >= 0 && j >= 0 && j < p.length) [p[i], p[j]] = [p[j], p[i]]; });
+  },
+  planReset(s, date) { const d = day(s, date); delete d.exPlan; prune(s, date); },
   setLoad(s, date, exId, lb) {
     const d = day(s, date);
     d.loads ||= {};

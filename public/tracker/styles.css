@@ -321,3 +321,11 @@ button.block { display: block; width: 100%; margin-top: 12px; min-height: 52px; 
 .pcell.p-none { background: color-mix(in srgb, #3fbf94 22%, transparent); color: #1f7a5a; }
 .pcell.p-off .pdot { opacity: .4; }
 label.field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; padding: 10px 12px; border-radius: 12px; resize: vertical; }
+
+/* edit today's exercises */
+.plan select { width: 100%; min-height: 48px; font-size: 1rem; padding: 8px 12px; border-radius: 14px; margin-top: 4px; }
+.exrow { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 0; border-top: 1px solid rgba(128, 128, 128, .25); }
+.exname { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.row.nowrap { flex-wrap: nowrap; gap: 6px; align-items: center; justify-content: space-between; }
+.exrow .row strong { min-width: 1.5em; text-align: center; }
+.exrow .row button { min-width: 36px; min-height: 36px; padding: 4px 8px; }

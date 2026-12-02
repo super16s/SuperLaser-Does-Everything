@@ -686,3 +686,56 @@ test("manual meal: rejects missing/zero calories, allows blank protein and name,
   for (let i = 0; i < 70; i++) run(st, (s) => A.saveMeal(s, MON, "snack", { name: `n${i}`, calories: 100 + i }));
   assert.equal(st.state.mealPresets.filter((p) => p.source === "manual").length, 60);
 });
+
+// ---------- Exercise library + per-day custom plan ----------
+test("library: unique ids, every requested exercise present, every entry resolves", () => {
+  const ids = L.LIBRARY.map((e) => e.id);
+  assert.equal(new Set(ids).size, ids.length);
+  const names = L.LIBRARY.map((e) => e.name.toLowerCase()).join("|");
+  for (const n of ["flat bench", "incline bench", "decline bench", "seated flys", "cable flys", "pull ups", "delt flys", "face pulls", "tricep push downs", "dumbbell curls", "dumbbell flys", "dumbbell press", "dumbbell shrugs", "military press", "lateral raises", "seated machine row", "seated cable row", "smith row", "leg press", "calf raises", "barbell curls", "squats", "sissy squats", "lat pulldown"]) assert.ok(names.includes(n), n);
+  assert.ok(L.LIBRARY.some((e) => e.group === "Core" && e.star) && L.LIBRARY.some((e) => e.group === "Arms" && e.star));
+  for (const e of L.LIBRARY) assert.ok(L.EXERCISE_GROUPS.includes(e.group) && e.sets >= 1 && L.exerciseDef(e.id));
+});
+
+test("custom plan: first edit copies the scheduled list, then add/sets/move/remove/reset work", () => {
+  const st = fresh();
+  const sched = L.exercisesForDate(st.state, MON).map((e) => e.id);
+  run(st, (s) => A.planAdd(s, MON, "x-bb-curl"));
+  assert.deepEqual(L.exercisesForDate(st.state, MON).map((e) => e.id), [...sched, "x-bb-curl"]);
+  run(st, (s) => A.planAdd(s, MON, "x-bb-curl")); // no duplicates
+  assert.equal(L.exercisesForDate(st.state, MON).length, sched.length + 1);
+  run(st, (s) => { A.planSets(s, MON, "x-bb-curl", 20); });
+  assert.equal(L.exercisesForDate(st.state, MON).at(-1).sets, 10);
+  run(st, (s) => A.planSets(s, MON, "x-bb-curl", -99));
+  assert.equal(L.exercisesForDate(st.state, MON).at(-1).sets, 1);
+  run(st, (s) => A.planMove(s, MON, "x-bb-curl", -1));
+  assert.equal(L.exercisesForDate(st.state, MON).at(-2).id, "x-bb-curl");
+  run(st, (s) => A.planRemove(s, MON, sched[0]));
+  assert.ok(!L.exercisesForDate(st.state, MON).some((e) => e.id === sched[0]));
+  assert.deepEqual(L.exercisesForDate(st.state, TUE).map((e) => e.id), L.exercisesForDate(fresh().state, TUE).map((e) => e.id)); // other days untouched
+  run(st, (s) => A.planReset(s, MON));
+  assert.deepEqual(L.exercisesForDate(st.state, MON).map((e) => e.id), sched);
+  assert.equal(L.getDay(st.state, MON).exPlan, undefined);
+});
+
+test("custom plan: sets count toward progress, and weights/history are per exercise across days", () => {
+  const st = fresh();
+  run(st, (s) => { A.planEdit(s, MON, (p) => p.splice(0, p.length)); A.planAdd(s, MON, "u-bench"); A.planAdd(s, MON, "x-face-pull"); A.planSets(s, MON, "u-bench", -1); });
+  assert.deepEqual(L.workoutProgress(st.state, MON), { total: 5, done: 0, logged: 0 });
+  run(st, (s) => { A.setSet(s, MON, "u-bench", 0, "done"); A.setLoad(s, MON, "u-bench", 135); });
+  assert.equal(L.workoutProgress(st.state, MON).done, 1);
+  run(st, (s) => { A.planEdit(s, WED, (p) => p.splice(0, p.length)); A.planAdd(s, WED, "u-bench"); });
+  assert.deepEqual(L.loadHistory(st.state, "u-bench", WED).last, { date: MON, lb: 135 });
+  assert.ok(L.exercisesForDate(st.state, WED)[0].loaded);
+  assert.equal(L.exercisesForDate(st.state, WED)[0].progKey, "u-bench");
+});
+
+test("custom plan renders (guided and list) and the editor lists library options", async () => {
+  const st = fresh();
+  run(st, (s) => { A.planAdd(s, MON, "x-plank"); A.planAdd(s, MON, "x-db-curl"); });
+  const V = await import("../public/tracker/views.js");
+  for (const guided of [true, false]) {
+    const html = V.workout(st.state, { tab: "workout", date: MON, painTod: "morning", weightDraft: null, waistDraft: null, loadDraft: {}, rest: null, restLen: 60, autoRest: true, guided, prevPct: {}, banners: [] });
+    assert.match(html, /Edit today's exercises/); assert.match(html, /Dumbbell curls/); assert.match(html, /<optgroup label="Core">/);
+  }
+});

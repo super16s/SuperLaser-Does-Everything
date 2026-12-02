@@ -54,7 +54,7 @@ const closeMenu = () => { $("#menu").hidden = true; };
 
 // Screens are redrawn from scratch on every tap, which would collapse any open <details>
 // (food groups, ingredient amounts, lists). Remember which were open and reopen them.
-const detailsKey = (d) => `${d.closest("[id]")?.id || ""}|${d.querySelector("summary")?.textContent.trim().slice(0, 40)}`;
+const detailsKey = (d) => d.dataset.dk || `${d.closest("[id]")?.id || ""}|${d.querySelector("summary")?.textContent.trim().slice(0, 40)}`;
 function render() {
   const openKeys = new Set([...document.querySelectorAll("#view details[open]")].map(detailsKey));
   const focusKey = document.activeElement?.dataset?.fk;
@@ -331,6 +331,10 @@ const handlers = {
     if (!(Number(v("k")) > 0)) return toast("Enter the calories first.", false);
     act((s) => A.saveMeal(s, ui.date, d.slot, { name: v("n"), calories: v("k"), protein: v("p") }), "Meal logged");
   },
+  exrm: (d) => act((s) => A.planRemove(s, ui.date, d.id), "Exercise removed"),
+  exsets: (d) => act((s) => A.planSets(s, ui.date, d.id, +d.v), "Sets updated"),
+  exmove: (d) => act((s) => A.planMove(s, ui.date, d.id, +d.v), "Moved"),
+  explan: () => act((s) => A.planReset(s, ui.date), "Back on the scheduled plan"),
   xadd(d) { const f = L.FOODS.find((x) => x.id === d.id); act((s) => A.addExtra(s, ui.date, { foodId: f.id, name: f.name, serving: f.serving, calories: f.calories, protein: f.protein }), `${f.name} added`); },
   xstep: (d) => act((s) => A.stepExtra(s, ui.date, d.id, +d.v), "Servings updated"),
   xrm: (d) => act((s) => A.removeExtra(s, ui.date, d.id), "Removed"),
@@ -450,6 +454,7 @@ document.addEventListener("change", async (e) => {
   const d = t.dataset;
   switch (d.c) {
     case "date": if (t.value) setDate(t.value); break;
+    case "addex": if (t.value) { const def = L.exerciseDef(t.value); act((s) => A.planAdd(s, ui.date, t.value), `${def?.name || "Exercise"} added`); } break;
     case "pnote": act((s) => A.painLog(s, ui.date, ui.painTod, { note: t.value.trim() }), "Note saved"); break;
     case "start": if (t.value) act((s) => { s.profile.startDate = t.value; }, "Start date updated"); break;
     case "swap": act((s) => A.swapMeal(s, ui.date, d.slot, t.value), "Meal swapped"); break;

@@ -201,6 +201,18 @@ function guided(S, ui, exs) {
     <div class="muted small" style="margin-top:6px">${nextTxt}</div>${nav}</div>`;
 }
 
+// "Edit today's exercises": pick any library exercise from the dropdown, set the number of sets, reorder or remove.
+function planEditor(S, ui, exs) {
+  const custom = !!L.getDay(S, ui.date).exPlan, have = new Set(exs.map((e) => e.id));
+  const opts = L.EXERCISE_GROUPS.map((g) => `<optgroup label="${g}">${L.LIBRARY.filter((e) => e.group === g).map((e) => `<option value="${esc(e.id)}"${have.has(e.id) ? " disabled" : ""}>${esc(e.name)}${e.star ? " ★" : ""}</option>`).join("")}</optgroup>`).join("");
+  const rows = exs.map((e, i) => `<div class="exrow"><span class="exname">${esc(e.name)}</span><span class="row nowrap">${btn("−", { a: "exsets", id: e.id, v: -1 }, { aria: `Fewer sets of ${e.name}` })}<strong>${e.sets}</strong>${btn("+", { a: "exsets", id: e.id, v: 1 }, { aria: `More sets of ${e.name}` })}${btn("↑", { a: "exmove", id: e.id, v: -1 }, { disabled: i === 0, aria: `Move ${e.name} up` })}${btn("↓", { a: "exmove", id: e.id, v: 1 }, { disabled: i === exs.length - 1, aria: `Move ${e.name} down` })}${btn("✕", { a: "exrm", id: e.id }, { cls: "danger", aria: `Remove ${e.name}` })}</span></div>`).join("");
+  return `<details class="card plan" data-dk="plan"><summary><strong>Edit today's exercises</strong>${custom ? ` <span class="state s-partial">custom</span>` : ""}</summary>
+    <label class="field">Add an exercise<select data-c="addex" aria-label="Add an exercise"><option value="">Choose…</option>${opts}</select></label>
+    <p class="muted small" style="margin:4px 0 8px">★ = suggested extra. Weights you log carry over to the same exercise on other days.</p>
+    ${rows || `<p class="muted">No exercises yet. Add one above.</p>`}
+    ${custom ? `<div class="row" style="margin-top:8px">${btn("Back to the scheduled plan", { a: "explan" }, { cls: "link" })}</div>` : ""}</details>`;
+}
+
 function loadRow(S, ui, e) {
   const logged = L.getDay(S, ui.date).loads?.[e.id]?.lb, { last, best } = L.loadHistory(S, e.id, ui.date);
   const draft = ui.loadDraft[e.id] ?? logged ?? last?.lb ?? 0;
@@ -240,7 +252,7 @@ export function workout(S, ui) {
     const wkPct = dp.pct;
     const headline = heroHtml(S, ui, "Today's workout", `<strong>${prog.done}</strong> / ${prog.total} sets${L.hasWalk(routine) ? ` · walk ${dp.walk}/${L.WALK_TARGET} min` : ""}`, dp);
     const modeToggle = `<div class="chips" role="group" aria-label="Workout view" style="margin:8px 0">${btn("Guided: tap through", { a: "gmode", v: 1 }, { on: ui.guided })}${btn("List: all sets", { a: "gmode", v: 0 }, { on: !ui.guided })}</div>`;
-    body = `${wave}${readiness}${modeToggle}${headline}${L.hasWalk(routine) ? walkCard(S, ui, routine) : ""}
+    body = `${wave}${readiness}${planEditor(S, ui, exs)}${modeToggle}${headline}${L.hasWalk(routine) ? walkCard(S, ui, routine) : ""}
     ${ui.guided ? guided(S, ui, exs) : exs.map((e) => {
       const exDone = Array.from({ length: e.sets }, (_, i) => day.sets?.[L.setKey(e.id, i)]?.status === "done").filter(Boolean).length, exPct = Math.round((100 * exDone) / e.sets);
       return `<div class="exblock${exPct === 100 ? " complete" : ""}" style="margin:12px 0"><div class="pbar mini" aria-hidden="true"><div class="pfill" data-key="${date}|ex-${e.id}" data-pct="${exPct}" style="width:${exPct}%"></div></div><strong>${esc(e.name)}</strong>${exPct === 100 ? ` <span class="state s-done">✓ Complete</span>` : ""} <span class="muted">${e.sets} × ${esc(e.reps)}</span>${e.isDensity ? ` <span class="state s-partial">Density block: rest 60–90 s</span>` : ""}${e.cue ? `<div class="muted small">${esc(e.cue)}</div>` : ""}

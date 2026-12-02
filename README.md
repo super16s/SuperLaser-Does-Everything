@@ -153,6 +153,12 @@ as its own PWA.
   there are no severity scores. Older severity entries still show as pain/no pain.
 - **Restart from today** (Settings): clears everything logged, makes today day one,
   keeps your meals, reminders and settings; Undo works right after.
+- **Pick your own exercises**: Workout → *Edit today's exercises* has a dropdown of
+  ~55 gym exercises grouped by Chest / Back / Shoulders / Arms / Legs / Core
+  (★ = suggested extras, mostly core and arms). Add, reorder, change set counts or
+  remove; that day then uses your list ("Back to the scheduled plan" undoes it).
+  Logged weights and last/best history are kept per exercise across days, with the
+  usual weight stepper and Progress ↑ level.
 - **Training layout**: three full-body gym days (Mon/Wed/Fri: A, B, A) and
   two home days (Tue/Thu: bodyweight + pull-up bar); Saturday can be made a
   third home day from the routine picker. Leg sets follow a 4-week wave with a

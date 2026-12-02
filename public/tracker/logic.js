@@ -216,6 +216,72 @@ export const WORKOUTS = {
   ],
 };
 export const ALL_EXERCISES = () => [...Object.values(WORKOUTS).flat(), ...UPPER_BODY];
+
+// ---------- Exercise library (pick any of these for today's workout) ----------
+// Where an id matches a scheduled-program exercise it is reused, so logged weights and history carry over.
+// ★ marks suggestions beyond your own list. `loaded` = you log a working weight for it.
+export const EXERCISE_GROUPS = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Core"];
+const lib = (id, name, group, sets, reps, loaded, star = false, cue = "") => ({ id, name, group, sets, reps, loaded, star, cue, phase: 1, upper: group !== "Legs" && group !== "Core", lib: true });
+export const LIBRARY = [
+  lib("u-bench", "Flat bench press", "Chest", 3, "8–12", true),
+  lib("x-incline-bench", "Incline bench press", "Chest", 3, "8–12", true),
+  lib("x-decline-bench", "Decline bench press", "Chest", 3, "8–12", true),
+  lib("x-db-press", "Dumbbell press", "Chest", 3, "8–12", true),
+  lib("x-seated-fly", "Seated flys (pec deck)", "Chest", 3, "12–15", true),
+  lib("u-fly", "Cable flys", "Chest", 3, "12–15", true),
+  lib("x-db-fly", "Dumbbell flys", "Chest", 3, "10–15", true),
+  lib("x-pushup", "Push-ups", "Chest", 3, "10–20", false, true),
+  lib("x-dips", "Dips (assisted if needed)", "Chest", 3, "8–12", false, true),
+  lib("h-pullup", "Pull ups", "Back", 3, "5–10", false),
+  lib("u-pulldown", "Lat pulldown", "Back", 3, "8–12", true),
+  lib("x-machine-row", "Seated machine row", "Back", 3, "8–12", true),
+  lib("x-cable-row", "Seated cable row", "Back", 3, "8–12", true),
+  lib("x-smith-row", "Smith row", "Back", 3, "8–12", true),
+  lib("x-face-pull", "Face pulls", "Back", 3, "12–20", true),
+  lib("x-db-row", "One-arm dumbbell row", "Back", 3, "8–12", true, true),
+  lib("x-backext", "Back extension", "Back", 3, "10–15", false, true),
+  lib("x-military", "Military press", "Shoulders", 3, "6–10", true),
+  lib("u-lat-raise", "Lateral raises", "Shoulders", 3, "12–15", true),
+  lib("u-rear", "Delt flys (rear delt)", "Shoulders", 3, "12–15", true),
+  lib("x-db-shrug", "Dumbbell shrugs", "Shoulders", 3, "10–15", true),
+  lib("u-ohp", "Dumbbell shoulder press", "Shoulders", 3, "8–10", true, true),
+  lib("x-front-raise", "Front raises", "Shoulders", 2, "12–15", true, true),
+  lib("x-db-curl", "Dumbbell curls", "Arms", 3, "8–12", true),
+  lib("x-bb-curl", "Barbell curls", "Arms", 3, "8–12", true),
+  lib("u-tri", "Tricep push downs", "Arms", 3, "10–15", true),
+  lib("x-hammer", "Hammer curls", "Arms", 3, "8–12", true, true),
+  lib("x-incline-curl", "Incline dumbbell curls", "Arms", 3, "10–12", true, true),
+  lib("x-preacher", "Preacher curls (EZ bar)", "Arms", 3, "8–12", true, true),
+  lib("x-cable-curl", "Cable curls", "Arms", 3, "10–15", true, true),
+  lib("u-tri-oh", "Overhead triceps extension", "Arms", 3, "10–15", true, true),
+  lib("x-skull", "Skull crushers (EZ bar)", "Arms", 3, "8–12", true, true),
+  lib("x-cg-bench", "Close-grip bench press", "Arms", 3, "8–10", true, true),
+  lib("x-kickback", "Triceps kickbacks", "Arms", 3, "12–15", true, true),
+  lib("x-wrist-curl", "Wrist curls", "Arms", 3, "15–20", true, true),
+  lib("x-reverse-curl", "Reverse curls", "Arms", 3, "10–12", true, true),
+  lib("x-leg-press", "Leg press", "Legs", 3, "8–12", true),
+  lib("x-squat", "Squats", "Legs", 3, "6–10", true),
+  lib("b-sissy", "Sissy squats", "Legs", 2, "6–10", false, false, "Hold a post lightly; start shallow and lean back."),
+  lib("g-calf", "Calf raises", "Legs", 3, "10–15", true),
+  lib("g-legcurl", "Leg curl", "Legs", 3, "10–15", true, true),
+  lib("g-ext", "Leg extension", "Legs", 3, "10–15", true, true),
+  lib("g-rdl", "Romanian deadlift", "Legs", 3, "8–12", true, true),
+  lib("g-thrust", "Hip thrust", "Legs", 3, "8–12", true, true),
+  lib("x-lunge", "Walking lunges", "Legs", 3, "10 per leg", true, true),
+  lib("x-hack", "Hack squat", "Legs", 3, "8–12", true, true),
+  lib("x-plank", "Plank", "Core", 3, "30–60 sec", false, true),
+  lib("x-side-plank", "Side plank", "Core", 2, "30 sec per side", false, true),
+  lib("x-cable-crunch", "Cable crunch", "Core", 3, "12–15", true, true),
+  lib("x-hang-knee", "Hanging knee raises", "Core", 3, "10–15", false, true),
+  lib("x-hang-leg", "Hanging leg raises", "Core", 3, "8–12", false, true),
+  lib("x-ab-wheel", "Ab wheel rollout", "Core", 3, "8–12", false, true),
+  lib("x-pallof", "Pallof press", "Core", 3, "10 per side", true, true),
+  lib("x-dead-bug", "Dead bugs", "Core", 3, "10 per side", false, true),
+  lib("x-bird-dog", "Bird dogs", "Core", 2, "10 per side", false, true),
+  lib("x-russian", "Russian twists", "Core", 3, "20", true, true),
+];
+export const exerciseDef = (id) => LIBRARY.find((e) => e.id === id) || ALL_EXERCISES().find((e) => e.id === id) || null;
+
 // Set/rep numbers are placeholders for a clinician to overwrite, not prescriptions.
 // Full-gym upper-body list. No curls and no underhand pulling, by design.
 export const UPPER_BODY = [
@@ -461,7 +527,15 @@ export function canProgress(state, key) {
   if (LADDERS[key]) return shownLadderVariant(state, key).i + 1 < LADDERS[key].length;
   return progressLevel(state, key) < MAX_LOAD_LEVEL;
 }
+// A day can carry its own plan (day.exPlan = [{ id, sets }]) built from the library; otherwise the scheduled program applies.
 export function exercisesForDate(state, date) {
+  const plan = getDay(state, date).exPlan;
+  if (plan) {
+    return plan.map((p) => {
+      const def = exerciseDef(p.id);
+      return def && { ...def, sets: p.sets ?? def.sets, loaded: typeof def.loaded === "boolean" ? def.loaded : LOADED_IDS.has(def.id), isDensity: false, progKey: def.id, level: progressLevel(state, def.id), ladder: false };
+    }).filter(Boolean);
+  }
   const r = routineForDate(state, date);
   if (!isLoadedRoutine(r)) return [];
   const base = WORKOUTS[r];
