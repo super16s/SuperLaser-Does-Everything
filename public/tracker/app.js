@@ -311,13 +311,7 @@ const handlers = {
   },
   lclear(d) { delete ui.loadDraft[d.ex]; act((s) => A.setLoad(s, ui.date, d.ex, null), "Load cleared"); },
   gmode(d) { ui.guided = d.v === "1"; saveUi(); render(); },
-  skipset(d) {
-    const sets = L.getDay(S(), ui.date).sets || {}, e = L.exercisesForDate(S(), ui.date).find((x) => x.id === d.ex);
-    const i = e ? Array.from({ length: e.sets }, (_, k) => k).find((k) => !sets[L.setKey(e.id, k)]) : undefined;
-    if (i !== undefined) act((s) => A.setSet(s, ui.date, e.id, i, "skipped"), `Set ${i + 1} skipped`);
-  },
   skipex: (d) => act((s) => A.skipExercise(s, ui.date, d.ex), "Exercise skip updated"),
-  gskip() { const n = L.nextSet(S(), ui.date); if (n) act((s) => A.setSet(s, ui.date, n.e.id, n.i, "skipped"), "Set skipped"); },
   gback() { const l = L.lastLoggedSet(S(), ui.date); if (l) act((s) => A.setSet(s, ui.date, l.e.id, l.i, null), "Back one set"); },
   async wshare() {
     const x = L.workoutExport(S(), ui.date);

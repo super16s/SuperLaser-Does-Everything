@@ -790,7 +790,7 @@ test("progress view shows the 28-day workout log and gaps; the skip button sits 
   assert.ok(w.indexOf("Workout skipped today") !== -1 && w.indexOf("Workout skipped today") < w.indexOf("Pre-session check"));
 });
 
-test("skip exercise skips only unlogged sets, toggles back, and shows up as a gap; skip-next-set is per exercise", () => {
+test("skip exercise skips only unlogged sets, toggles back, and shows up as a gap; the guided card has it too", () => {
   const st = fresh();
   const [a, b] = L.exercisesForDate(st.state, MON);
   run(st, (s) => { A.setSet(s, MON, a.id, 0, "done"); A.skipExercise(s, MON, a.id); });
@@ -810,6 +810,7 @@ test("skip buttons render on every exercise in list mode and in the guided card"
   const V = await import("../public/tracker/views.js");
   const base = { tab: "workout", date: MON, painTod: "morning", weightDraft: null, waistDraft: null, loadDraft: {}, rest: null, restLen: 60, autoRest: true, prevPct: {}, banners: [] };
   const list = V.workout(st.state, { ...base, guided: false });
-  assert.equal((list.match(/data-a="skipset"/g) || []).length, L.exercisesForDate(st.state, MON).length);
-  assert.match(V.workout(st.state, { ...base, guided: true }), /data-a="skipex"/);
+  assert.equal((list.match(/data-a="skipex"/g) || []).length, L.exercisesForDate(st.state, MON).length);
+  const g = V.workout(st.state, { ...base, guided: true });
+  assert.match(g, /data-a="skipex"/); assert.doesNotMatch(g + list, /Skip set|Skip next set/);
 });

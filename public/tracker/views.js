@@ -186,7 +186,7 @@ function guided(S, ui, exs) {
   const date = ui.date, day = L.getDay(S, date), cur = L.nextSet(S, date), last = L.lastLoggedSet(S, date);
   const pctOf = (e) => Math.round((100 * Array.from({ length: e.sets }, (_, i) => day.sets?.[L.setKey(e.id, i)]?.status === "done").filter(Boolean).length) / e.sets);
   const strip = `<div class="strip" role="img" aria-label="Exercise progress">${exs.map((e) => { const pct = pctOf(e); return `<div class="seg${cur && cur.e.id === e.id ? " current" : ""}${pct === 100 ? " complete" : ""}"><div class="pfill" data-key="${date}|ex-${e.id}" data-pct="${pct}" style="width:${pct}%"></div></div>`; }).join("")}</div>`;
-  const nav = `<div class="grid-btns" style="--n:${cur ? 3 : 1};margin-top:10px">${btn("↶ Previous", { a: "gback" }, { disabled: !last })}${cur ? btn("⊘ Skip set", { a: "gskip" }) + btn("⊘ Skip exercise", { a: "skipex", ex: cur.e.id }) : ""}</div>`;
+  const nav = `<div class="grid-btns" style="--n:${cur ? 2 : 1};margin-top:10px">${btn("↶ Previous", { a: "gback" }, { disabled: !last })}${cur ? btn("⊘ Skip exercise", { a: "skipex", ex: cur.e.id }) : ""}</div>`;
   if (!cur) return `${strip}<div class="guided finish" data-gkey="${date}|done"><h2>All sets logged 🎉</h2><p class="muted">Nice work. Switch to List to review loads or fix a set.</p>${nav}</div>`;
   const { e, i, xi } = cur;
   const nextTxt = i + 1 < e.sets ? `Next: set ${i + 2} of ${e.sets}` : exs[xi + 1] ? `Next up: ${esc(exs[xi + 1].name)}` : "Last set of the workout";
@@ -202,11 +202,10 @@ function guided(S, ui, exs) {
 }
 
 // "Edit today's exercises": pick any library exercise from the dropdown, set the number of sets, reorder or remove.
-// Visible skip controls for an exercise: skip just the next set, or the whole exercise (tap again to undo).
+// Visible skip control for an exercise: skips every set you haven't logged (tap again to undo).
 function skipRow(S, ui, e) {
-  const sets = L.getDay(S, ui.date).sets || {}, st = Array.from({ length: e.sets }, (_, i) => sets[L.setKey(e.id, i)]?.status);
-  const allSkipped = st.every((x) => x === "skipped"), next = st.findIndex((x) => !x);
-  return `<div class="grid-btns" style="--n:2;margin-top:8px">${btn("⊘ Skip next set", { a: "skipset", ex: e.id }, { disabled: next < 0, aria: `Skip the next set of ${e.name}` })}${btn(allSkipped ? "Undo skip" : "⊘ Skip exercise", { a: "skipex", ex: e.id }, { aria: allSkipped ? `Undo skipping ${e.name}` : `Skip all remaining sets of ${e.name}` })}</div>`;
+  const sets = L.getDay(S, ui.date).sets || {}, allSkipped = Array.from({ length: e.sets }, (_, i) => sets[L.setKey(e.id, i)]?.status).every((x) => x === "skipped");
+  return `<div class="grid-btns" style="--n:1;margin-top:8px">${btn(allSkipped ? "Undo skip" : "⊘ Skip exercise", { a: "skipex", ex: e.id }, { aria: allSkipped ? `Undo skipping ${e.name}` : `Skip all remaining sets of ${e.name}` })}</div>`;
 }
 
 function planEditor(S, ui, exs) {
