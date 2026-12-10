@@ -185,7 +185,7 @@ function restStrip(ui, e, withAuto) {
 function guided(S, ui, exs) {
   const date = ui.date, day = L.getDay(S, date), cur = L.nextSet(S, date), last = L.lastLoggedSet(S, date);
   const pctOf = (e) => Math.round((100 * Array.from({ length: e.sets }, (_, i) => day.sets?.[L.setKey(e.id, i)]?.status === "done").filter(Boolean).length) / e.sets);
-  const strip = `<div class="strip" role="img" aria-label="Exercise progress">${exs.map((e) => { const pct = pctOf(e); return `<div class="seg${cur && cur.e.id === e.id ? " current" : ""}${pct === 100 ? " complete" : ""}"><div class="pfill" data-key="${date}|ex-${e.id}" data-pct="${pct}" style="width:${pct}%"></div></div>`; }).join("")}</div>`;
+  const strip = `<div class="strip" role="img" aria-label="Exercise progress">${exs.map((e) => { const pct = pctOf(e); return `<div class="seg${cur && cur.e.id === e.id ? " current" : ""}${pct === 100 ? " complete" : ""}${e.skipped ? " skipped" : ""}"><div class="pfill" data-key="${date}|ex-${e.id}" data-pct="${pct}" style="width:${pct}%"></div></div>`; }).join("")}</div>`;
   const nav = `<div class="grid-btns" style="--n:${cur ? 2 : 1};margin-top:10px">${btn("↶ Previous", { a: "gback" }, { disabled: !last })}${cur ? btn("⊘ Skip exercise", { a: "skipex", ex: cur.e.id }) : ""}</div>`;
   if (!cur) return `${strip}<div class="guided finish" data-gkey="${date}|done"><h2>All sets logged 🎉</h2><p class="muted">Nice work. Switch to List to review loads or fix a set.</p>${nav}</div>`;
   const { e, i, xi } = cur;
@@ -202,10 +202,9 @@ function guided(S, ui, exs) {
 }
 
 // "Edit today's exercises": pick any library exercise from the dropdown, set the number of sets, reorder or remove.
-// Visible skip control for an exercise: skips every set you haven't logged (tap again to undo).
+// Visible skip control for an exercise: skipped per exercise, not per set (tap again to undo).
 function skipRow(S, ui, e) {
-  const sets = L.getDay(S, ui.date).sets || {}, allSkipped = Array.from({ length: e.sets }, (_, i) => sets[L.setKey(e.id, i)]?.status).every((x) => x === "skipped");
-  return `<div class="grid-btns" style="--n:1;margin-top:8px">${btn(allSkipped ? "Undo skip" : "⊘ Skip exercise", { a: "skipex", ex: e.id }, { aria: allSkipped ? `Undo skipping ${e.name}` : `Skip all remaining sets of ${e.name}` })}</div>`;
+  return `<div class="grid-btns" style="--n:1;margin-top:8px">${btn(e.skipped ? "Undo skip" : "⊘ Skip exercise", { a: "skipex", ex: e.id }, { aria: e.skipped ? `Undo skipping ${e.name}` : `Skip ${e.name} today` })}</div>`;
 }
 
 function planEditor(S, ui, exs) {
@@ -264,7 +263,8 @@ export function workout(S, ui) {
     body = `${skipBar}${wave}${readiness}${planEditor(S, ui, exs)}${modeToggle}${headline}${L.hasWalk(routine) ? walkCard(S, ui, routine) : ""}
     ${ui.guided ? guided(S, ui, exs) : exs.map((e) => {
       const exDone = Array.from({ length: e.sets }, (_, i) => day.sets?.[L.setKey(e.id, i)]?.status === "done").filter(Boolean).length, exPct = Math.round((100 * exDone) / e.sets);
-      return `<div class="exblock${exPct === 100 ? " complete" : ""}" style="margin:12px 0"><div class="pbar mini" aria-hidden="true"><div class="pfill" data-key="${date}|ex-${e.id}" data-pct="${exPct}" style="width:${exPct}%"></div></div><strong>${esc(e.name)}</strong>${exPct === 100 ? ` <span class="state s-done">✓ Complete</span>` : ""} <span class="muted">${e.sets} × ${esc(e.reps)}</span>${e.isDensity ? ` <span class="state s-partial">Density block: rest 60–90 s</span>` : ""}${e.cue ? `<div class="muted small">${esc(e.cue)}</div>` : ""}
+      if (e.skipped) return `<div class="exblock skipped" style="margin:12px 0"><strong>${esc(e.name)}</strong> <span class="state s-skipped">⊘ Skipped</span> <span class="muted">${e.sets} × ${esc(e.reps)}</span>${skipRow(S, ui, e)}</div>`;
+      return `<div class="exblock${exPct === 100 ? " complete" : ""}" style="margin:12px 0"><div class="pbar mini" aria-hidden="true"><div class="pfill" data-key="${date}|ex-${e.id}" data-pct="${exPct}" style="width:${exPct}%"></div></div><strong>${esc(e.name)}</strong>${e.skipped ? ` <span class="state s-skipped">⊘ Skipped</span>` : exPct === 100 ? ` <span class="state s-done">✓ Complete</span>` : ""} <span class="muted">${e.sets} × ${esc(e.reps)}</span>${e.isDensity ? ` <span class="state s-partial">Density block: rest 60–90 s</span>` : ""}${e.cue ? `<div class="muted small">${esc(e.cue)}</div>` : ""}
       <div class="row small" style="margin-top:4px">${e.ladder ? `<span class="muted">Step ${e.level + 1} of ${L.LADDERS[e.progKey].length}</span>` : (e.level ? `<span class="muted">Load level ${e.level}</span>` : "")}${btn("Progress ↑", { a: "prog", key: e.progKey, dir: 1 }, { cls: "link", aria: `Progress ${e.name}` })}${e.level ? btn("Back off ↓", { a: "prog", key: e.progKey, dir: -1 }, { cls: "link", aria: `Back off ${e.name}` }) : ""}</div>
       ${e.loaded ? loadRow(S, ui, e) : ""}
       <div class="setgrid" style="margin-top:6px">${Array.from({ length: e.sets }, (_, i) => {
@@ -370,7 +370,7 @@ function workoutLog(S, ui) {
   const c = L.workoutDayCounts(S, days[0], ui.date, today);
   const cells = days.map((d, i) => { const [g, w] = DAYSTATE[st[i]] || ["·", "Rest or not scheduled"]; return `<li class="pcell w-${st[i] || "off"}" aria-label="${shortDate(d)}: ${w}"><span class="pdot" aria-hidden="true">${g}</span><span class="small muted">${shortDate(d).replace(/^\S+\s/, "")}</span></li>`; }).join("");
   const gaps = L.exerciseGaps(S, days[0], ui.date, today).slice(0, 8);
-  const gapRows = gaps.map((r) => `<li><strong>${esc(r.name)}</strong> <span class="muted small">${r.done} of ${r.planned} sets done · dropped entirely in ${r.dropped} of ${r.sessions} session${r.sessions === 1 ? "" : "s"}</span></li>`).join("");
+  const gapRows = gaps.map((r) => `<li><strong>${esc(r.name)}</strong> <span class="muted small">${r.done} of ${r.planned} sets done${r.skips ? ` · skipped ${r.skips}×` : ""}${r.dropped > r.skips ? ` · not started in ${r.dropped - r.skips} other session${r.dropped - r.skips === 1 ? "" : "s"}` : ""} · ${r.sessions} planned</span></li>`).join("");
   return `<h3>Workout log, 28 days</h3><ul class="pstrip" aria-label="Workout log, last 28 days">${cells}</ul>
     <p class="small" role="status">✓ ${c.done} done · ◐ ${c.partial} partial · ⊘ ${c.skipped} skipped · ✕ ${c.missed} missed (nothing logged)</p>
     <h3>Exercise gaps</h3>${gapRows ? `<ul class="small gaps">${gapRows}</ul><p class="muted small">Sets planned but not done over the last 28 days, most-dropped first.</p>` : `<p class="muted small">No gaps in the last 28 days.</p>`}`;

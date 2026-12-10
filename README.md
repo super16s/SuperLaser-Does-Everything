@@ -159,7 +159,7 @@ as its own PWA.
   remove; that day then uses your list ("Back to the scheduled plan" undoes it).
   Logged weights and last/best history are kept per exercise across days, with the
   usual weight stepper and Progress ↑ level.
-- **Skipped / missed workouts**: *Skip today's workout* sits at the top of the Workout tab and records what was planned.
+- **Skipped / missed workouts**: *Skip today's workout* sits at the top of the Workout tab and records what was planned; each exercise also has *Skip exercise* (recorded per exercise, not per set).
   Progress → Training shows a 28-day log (✓ done, ◐ partial, ⊘ skipped, ✕ missed = scheduled day that ended with nothing
   logged) and an **Exercise gaps** list of planned-but-not-done sets, most-dropped first.
 - **Training layout**: three full-body gym days (Mon/Wed/Fri: A, B, A) and

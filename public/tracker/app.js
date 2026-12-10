@@ -218,7 +218,7 @@ document.addEventListener("contextmenu", (e) => { const t = e.target.closest("[d
 
 function openLongMenu(t) {
   const d = t.dataset, date = ui.date;
-  const statuses = (apply, current, clear) => [...(d.a === "set" ? L.CHECK_STATUSES.slice(0, 3) : d.a === "stage" ? [L.CHECK_STATUSES[0], L.CHECK_STATUSES[2]] : L.CHECK_STATUSES).map((s) => ({ label: s.label, fn: () => apply(s.id) })), ...(clear ? [{ label: "Clear (Not logged)", fn: () => apply(null) }] : [])];
+  const statuses = (apply, current, clear) => [...(d.a === "set" ? L.CHECK_STATUSES.slice(0, 2) : d.a === "stage" ? [L.CHECK_STATUSES[0], L.CHECK_STATUSES[2]] : L.CHECK_STATUSES).map((s) => ({ label: s.label, fn: () => apply(s.id) })), ...(clear ? [{ label: "Clear (Not logged)", fn: () => apply(null) }] : [])];
   if (d.a === "check") {
     const item = L.CHECKLIST.find((i) => i.id === d.id), has = !!L.getDay(S(), date).checks?.[d.id];
     // setCheck toggles when the same status is re-chosen, so Clear passes null explicitly.

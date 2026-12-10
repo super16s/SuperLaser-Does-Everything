@@ -790,19 +790,32 @@ test("progress view shows the 28-day workout log and gaps; the skip button sits 
   assert.ok(w.indexOf("Workout skipped today") !== -1 && w.indexOf("Workout skipped today") < w.indexOf("Pre-session check"));
 });
 
-test("skip exercise skips only unlogged sets, toggles back, and shows up as a gap; the guided card has it too", () => {
+test("skipping is per exercise: no set records are written, done sets stay, tap again undoes, guided flow passes over it", () => {
   const st = fresh();
   const [a, b] = L.exercisesForDate(st.state, MON);
   run(st, (s) => { A.setSet(s, MON, a.id, 0, "done"); A.skipExercise(s, MON, a.id); });
-  const sets = L.getDay(st.state, MON).sets;
-  assert.equal(sets[L.setKey(a.id, 0)].status, "done");
-  for (let i = 1; i < a.sets; i++) assert.equal(sets[L.setKey(a.id, i)].status, "skipped");
-  assert.equal(L.getDay(st.state, MON).sets[L.setKey(b.id, 0)], undefined);
-  run(st, (s) => A.skipExercise(s, MON, a.id)); // not all skipped (one is done): skips nothing new
-  assert.equal(L.getDay(st.state, MON).sets[L.setKey(a.id, 0)].status, "done");
-  run(st, (s) => { A.setSet(s, MON, a.id, 0, null); A.skipExercise(s, MON, a.id); }); // now every set skipped...
-  run(st, (s) => A.skipExercise(s, MON, a.id)); // ...so this undoes it
-  assert.equal(L.getDay(st.state, MON).sets, undefined);
+  const day = L.getDay(st.state, MON);
+  assert.ok(day.exSkips[a.id]);
+  assert.deepEqual(Object.keys(day.sets), [L.setKey(a.id, 0)]); // only the done set; no "skipped" set rows
+  assert.equal(L.exercisesForDate(st.state, MON)[0].skipped, true);
+  assert.equal(L.nextSet(st.state, MON).e.id, b.id); // guided moves on to the next exercise
+  run(st, (s) => A.skipExercise(s, MON, a.id));
+  assert.equal(L.getDay(st.state, MON).exSkips, undefined);
+  assert.equal(L.nextSet(st.state, MON).e.id, a.id); // its remaining sets are back
+});
+
+test("skipping every exercise makes the day skipped; a skipped exercise is a gap with a skip count", () => {
+  const st = fresh();
+  const exs = L.exercisesForDate(st.state, MON);
+  run(st, (s) => { for (const e of exs) A.skipExercise(s, MON, e.id); });
+  assert.equal(L.workoutStatus(st.state, MON), "skipped");
+  assert.equal(L.nextSet(st.state, MON), null);
+  const g = L.exerciseGaps(st.state, MON, MON, TUE);
+  assert.ok(g.every((r) => r.skips === 1 && r.dropped === 1));
+  const st2 = fresh();
+  run(st2, (s) => { A.skipExercise(s, MON, exs[0].id); for (let i = 0; i < exs[1].sets; i++) A.setSet(s, MON, exs[1].id, i, "done"); });
+  assert.equal(L.workoutStatus(st2.state, MON), "partial");
+  assert.equal(L.exerciseGaps(st2.state, MON, MON, TUE).find((r) => r.id === exs[0].id).skips, 1);
 });
 
 test("skip buttons render on every exercise in list mode and in the guided card", async () => {

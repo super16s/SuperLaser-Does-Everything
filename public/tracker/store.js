@@ -189,13 +189,13 @@ export const actions = {
     if (!status || d.sets[k]?.status === status) { delete d.sets[k]; if (!Object.keys(d.sets).length) delete d.sets; return prune(s, date); }
     d.sets[k] = { status, ...stamp() };
   },
-  // Skip every set of an exercise that has nothing logged; if they are all already skipped, this clears them again.
+  // Skipping is recorded per exercise (not per set); sets you already did stay. Tap again to undo.
   skipExercise(s, date, exId) {
-    const e = exercisesForDate(s, date).find((x) => x.id === exId);
-    if (!e) return;
-    const cur = day(s, date).sets || {}, idx = Array.from({ length: e.sets }, (_, i) => i);
-    if (idx.every((i) => cur[setKey(exId, i)]?.status === "skipped")) { for (const i of idx) actions.setSet(s, date, exId, i, null); return; }
-    for (const i of idx) if (!cur[setKey(exId, i)]) actions.setSet(s, date, exId, i, "skipped");
+    const d = day(s, date);
+    d.exSkips ||= {};
+    if (d.exSkips[exId]) delete d.exSkips[exId]; else d.exSkips[exId] = stamp();
+    if (!Object.keys(d.exSkips).length) delete d.exSkips;
+    prune(s, date);
   },
   setWorkoutOverride(s, date, override) {
     const d = day(s, date);

@@ -338,3 +338,6 @@ label.field textarea { display: block; width: 100%; box-sizing: border-box; marg
 .pstrip .pcell.w-pending .pdot, .pstrip .pcell.w-off .pdot { opacity: .45; }
 ul.gaps { padding-left: 18px; margin: 4px 0; }
 ul.gaps li { margin: 4px 0; }
+
+.exblock.skipped { opacity: .75; }
+.strip .seg.skipped { background: repeating-linear-gradient(45deg, rgba(128,128,128,.35) 0 4px, transparent 4px 8px); }

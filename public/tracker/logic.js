@@ -529,6 +529,10 @@ export function canProgress(state, key) {
 }
 // A day can carry its own plan (day.exPlan = [{ id, sets }]) built from the library; otherwise the scheduled program applies.
 export function exercisesForDate(state, date) {
+  const skips = getDay(state, date).exSkips || {};
+  return plannedExercises(state, date).map((e) => ({ ...e, skipped: !!skips[e.id] }));
+}
+function plannedExercises(state, date) {
   const plan = getDay(state, date).exPlan;
   if (plan) {
     return plan.map((p) => {
@@ -586,6 +590,8 @@ export function dayProgress(state, date) {
 export function workoutStatus(state, date) {
   const w = getDay(state, date).workout;
   if (w?.skipped) return "skipped";
+  const exs = exercisesForDate(state, date);
+  if (exs.length && exs.every((e) => e.skipped)) return "skipped"; // every exercise skipped = a skipped day
   const d = dayProgress(state, date);
   if (d.complete) return "done";
   if (d.pct > 0) return "partial";
@@ -634,8 +640,8 @@ export function exerciseGaps(state, from, to, today = ymd()) {
     for (const p of plan) {
       let done = 0;
       for (let i = 0; i < p.sets; i++) if (day.sets?.[setKey(p.id, i)]?.status === "done") done++;
-      const r = map.get(p.id) || { id: p.id, name: p.name, planned: 0, done: 0, sessions: 0, dropped: 0 };
-      r.planned += p.sets; r.done += done; r.sessions++; if (!done) r.dropped++;
+      const r = map.get(p.id) || { id: p.id, name: p.name, planned: 0, done: 0, sessions: 0, dropped: 0, skips: 0 };
+      r.planned += p.sets; r.done += done; r.sessions++; if (!done) r.dropped++; if (day.exSkips?.[p.id]) r.skips++;
       map.set(p.id, r);
     }
   }
@@ -811,7 +817,7 @@ export function loadHistory(state, exId, date) {
 export function nextSet(state, date) {
   const sets = getDay(state, date).sets || {};
   const exs = exercisesForDate(state, date);
-  for (let xi = 0; xi < exs.length; xi++) for (let i = 0; i < exs[xi].sets; i++) if (!sets[setKey(exs[xi].id, i)]) return { e: exs[xi], i, xi, total: exs.length };
+  for (let xi = 0; xi < exs.length; xi++) if (!exs[xi].skipped) for (let i = 0; i < exs[xi].sets; i++) if (!sets[setKey(exs[xi].id, i)]) return { e: exs[xi], i, xi, total: exs.length };
   return null;
 }
 // The most recently logged set in session order (for the "Previous set" button).
