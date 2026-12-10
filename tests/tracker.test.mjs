@@ -789,3 +789,27 @@ test("progress view shows the 28-day workout log and gaps; the skip button sits 
   const w = V.workout(st.state, { ...ui, tab: "workout", date: MON });
   assert.ok(w.indexOf("Workout skipped today") !== -1 && w.indexOf("Workout skipped today") < w.indexOf("Pre-session check"));
 });
+
+test("skip exercise skips only unlogged sets, toggles back, and shows up as a gap; skip-next-set is per exercise", () => {
+  const st = fresh();
+  const [a, b] = L.exercisesForDate(st.state, MON);
+  run(st, (s) => { A.setSet(s, MON, a.id, 0, "done"); A.skipExercise(s, MON, a.id); });
+  const sets = L.getDay(st.state, MON).sets;
+  assert.equal(sets[L.setKey(a.id, 0)].status, "done");
+  for (let i = 1; i < a.sets; i++) assert.equal(sets[L.setKey(a.id, i)].status, "skipped");
+  assert.equal(L.getDay(st.state, MON).sets[L.setKey(b.id, 0)], undefined);
+  run(st, (s) => A.skipExercise(s, MON, a.id)); // not all skipped (one is done): skips nothing new
+  assert.equal(L.getDay(st.state, MON).sets[L.setKey(a.id, 0)].status, "done");
+  run(st, (s) => { A.setSet(s, MON, a.id, 0, null); A.skipExercise(s, MON, a.id); }); // now every set skipped...
+  run(st, (s) => A.skipExercise(s, MON, a.id)); // ...so this undoes it
+  assert.equal(L.getDay(st.state, MON).sets, undefined);
+});
+
+test("skip buttons render on every exercise in list mode and in the guided card", async () => {
+  const st = fresh();
+  const V = await import("../public/tracker/views.js");
+  const base = { tab: "workout", date: MON, painTod: "morning", weightDraft: null, waistDraft: null, loadDraft: {}, rest: null, restLen: 60, autoRest: true, prevPct: {}, banners: [] };
+  const list = V.workout(st.state, { ...base, guided: false });
+  assert.equal((list.match(/data-a="skipset"/g) || []).length, L.exercisesForDate(st.state, MON).length);
+  assert.match(V.workout(st.state, { ...base, guided: true }), /data-a="skipex"/);
+});

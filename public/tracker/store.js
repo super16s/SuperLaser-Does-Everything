@@ -189,6 +189,14 @@ export const actions = {
     if (!status || d.sets[k]?.status === status) { delete d.sets[k]; if (!Object.keys(d.sets).length) delete d.sets; return prune(s, date); }
     d.sets[k] = { status, ...stamp() };
   },
+  // Skip every set of an exercise that has nothing logged; if they are all already skipped, this clears them again.
+  skipExercise(s, date, exId) {
+    const e = exercisesForDate(s, date).find((x) => x.id === exId);
+    if (!e) return;
+    const cur = day(s, date).sets || {}, idx = Array.from({ length: e.sets }, (_, i) => i);
+    if (idx.every((i) => cur[setKey(exId, i)]?.status === "skipped")) { for (const i of idx) actions.setSet(s, date, exId, i, null); return; }
+    for (const i of idx) if (!cur[setKey(exId, i)]) actions.setSet(s, date, exId, i, "skipped");
+  },
   setWorkoutOverride(s, date, override) {
     const d = day(s, date);
     d.workout ||= {};
