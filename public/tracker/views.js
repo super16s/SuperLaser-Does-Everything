@@ -252,7 +252,10 @@ export function workout(S, ui) {
     const wkPct = dp.pct;
     const headline = heroHtml(S, ui, "Today's workout", `<strong>${prog.done}</strong> / ${prog.total} sets${L.hasWalk(routine) ? ` · walk ${dp.walk}/${L.WALK_TARGET} min` : ""}`, dp);
     const modeToggle = `<div class="chips" role="group" aria-label="Workout view" style="margin:8px 0">${btn("Guided: tap through", { a: "gmode", v: 1 }, { on: ui.guided })}${btn("List: all sets", { a: "gmode", v: 0 }, { on: !ui.guided })}</div>`;
-    body = `${wave}${readiness}${planEditor(S, ui, exs)}${modeToggle}${headline}${L.hasWalk(routine) ? walkCard(S, ui, routine) : ""}
+    const skipBar = skipped
+      ? `<div class="alert"><strong>⊘ Workout skipped today.</strong> It shows as a gap in Progress.<div style="margin-top:8px">${btn("Undo skip", { a: "skipworkout" })}</div></div>`
+      : `<div class="row" style="margin:8px 0">${btn("⊘ Skip today's workout", { a: "skipworkout" }, { aria: "Skip today's workout; it will be marked as skipped in your progress charts" })}</div>`;
+    body = `${skipBar}${wave}${readiness}${planEditor(S, ui, exs)}${modeToggle}${headline}${L.hasWalk(routine) ? walkCard(S, ui, routine) : ""}
     ${ui.guided ? guided(S, ui, exs) : exs.map((e) => {
       const exDone = Array.from({ length: e.sets }, (_, i) => day.sets?.[L.setKey(e.id, i)]?.status === "done").filter(Boolean).length, exPct = Math.round((100 * exDone) / e.sets);
       return `<div class="exblock${exPct === 100 ? " complete" : ""}" style="margin:12px 0"><div class="pbar mini" aria-hidden="true"><div class="pfill" data-key="${date}|ex-${e.id}" data-pct="${exPct}" style="width:${exPct}%"></div></div><strong>${esc(e.name)}</strong>${exPct === 100 ? ` <span class="state s-done">✓ Complete</span>` : ""} <span class="muted">${e.sets} × ${esc(e.reps)}</span>${e.isDensity ? ` <span class="state s-partial">Density block: rest 60–90 s</span>` : ""}${e.cue ? `<div class="muted small">${esc(e.cue)}</div>` : ""}
@@ -268,7 +271,7 @@ export function workout(S, ui) {
     <section class="card"><h2>Export today's workout</h2>
       <p class="muted small">Save or send a summary of today's sets and loads: to Notes, Files, a spreadsheet, or a message.</p>
       <div class="row">${btn("Share / save…", { a: "wshare" }, { cls: "primary" })}${btn("Copy text", { a: "wcopy" })}${btn("Download .txt", { a: "wtxt" })}${btn("Download .csv", { a: "wcsv" })}</div></section>
-    <div class="row">${btn(skipped ? "Workout skipped (tap to undo)" : "Skip today's workout", { a: "skipworkout" }, { on: !!skipped })}</div>`;
+`;
   }
   return `<section class="card"><h2>${esc(sched.label)}${ov ? ` → <em>${L.ROUTINE_LABEL[ov]}</em>` : ""}</h2>${picker}
     ${body}</section>
@@ -354,6 +357,19 @@ function reviewCard(S, ui) {
     <p class="muted small">The starting value is a placeholder — step to your measurement.</p></section>`;
 }
 
+const DAYSTATE = { done: ["✓", "Workout done"], partial: ["◐", "Partly done"], skipped: ["⊘", "Skipped"], missed: ["✕", "Missed (nothing logged)"], pending: ["…", "Today, not started"] };
+function workoutLog(S, ui) {
+  const days = Array.from({ length: 28 }, (_, i) => L.addDays(ui.date, i - 27)), today = L.ymd();
+  const st = days.map((d) => L.workoutDayStatus(S, d, today));
+  const c = L.workoutDayCounts(S, days[0], ui.date, today);
+  const cells = days.map((d, i) => { const [g, w] = DAYSTATE[st[i]] || ["·", "Rest or not scheduled"]; return `<li class="pcell w-${st[i] || "off"}" aria-label="${shortDate(d)}: ${w}"><span class="pdot" aria-hidden="true">${g}</span><span class="small muted">${shortDate(d).replace(/^\S+\s/, "")}</span></li>`; }).join("");
+  const gaps = L.exerciseGaps(S, days[0], ui.date, today).slice(0, 8);
+  const gapRows = gaps.map((r) => `<li><strong>${esc(r.name)}</strong> <span class="muted small">${r.done} of ${r.planned} sets done · dropped entirely in ${r.dropped} of ${r.sessions} session${r.sessions === 1 ? "" : "s"}</span></li>`).join("");
+  return `<h3>Workout log, 28 days</h3><ul class="pstrip" aria-label="Workout log, last 28 days">${cells}</ul>
+    <p class="small" role="status">✓ ${c.done} done · ◐ ${c.partial} partial · ⊘ ${c.skipped} skipped · ✕ ${c.missed} missed (nothing logged)</p>
+    <h3>Exercise gaps</h3>${gapRows ? `<ul class="small gaps">${gapRows}</ul><p class="muted small">Sets planned but not done over the last 28 days, most-dropped first.</p>` : `<p class="muted small">No gaps in the last 28 days.</p>`}`;
+}
+
 export function progressView(S, ui) {
   const end = ui.date;
   const wDays = Array.from({ length: 28 }, (_, i) => L.addDays(end, i - 27));
@@ -375,7 +391,7 @@ export function progressView(S, ui) {
   const adhChart = barChart({ title: "Workout adherence by week (%)", labels: weeks.map(shortDate), values: adh.map((a) => a.pct), yMax: 100, unit: "%", yLabel: "%", summary: "Counts only scheduled workout days; rest and walk days are excluded. Weeks with none scheduled are blank." });
   return `<section class="card"><h2>Weight</h2>${weightChart}<p class="muted small">A missed milestone isn't a failure — day-to-day weight swings by 1–2 lb. Watch the average.</p></section>
     <section class="card"><h2>Food</h2>${calChart}${proChart}</section>
-    <section class="card"><h2>Training</h2>${adhChart}</section>
+    <section class="card"><h2>Training</h2>${adhChart}${workoutLog(S, ui)}</section>
     <section class="card"><h2>Pain trend</h2>${painTrend(S, ui)}</section>
     ${reviewCard(S, ui)}`;
 }

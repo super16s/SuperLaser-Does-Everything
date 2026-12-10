@@ -739,3 +739,53 @@ test("custom plan renders (guided and list) and the editor lists library options
     assert.match(html, /Edit today's exercises/); assert.match(html, /Dumbbell curls/); assert.match(html, /<optgroup label="Core">/);
   }
 });
+
+// ---------- Skipped / missed workouts and exercise gaps ----------
+test("day status: done / partial / skipped / missed / pending, and rest days are never gaps", () => {
+  const st = fresh(); // Mon is Gym A (scheduled), Tue is a home day, Sun is rest
+  const today = L.addDays(MON, 6);
+  assert.equal(L.workoutDayStatus(st.state, SUN, today), null); // rest
+  assert.equal(L.workoutDayStatus(st.state, MON, today), "missed");
+  run(st, (s) => A.setSet(s, MON, L.exercisesForDate(st.state, MON)[0].id, 0, "done"));
+  assert.equal(L.workoutDayStatus(st.state, MON, today), "partial");
+  run(st, (s) => A.skipWorkout(s, WED, true));
+  assert.equal(L.workoutDayStatus(st.state, WED, today), "skipped");
+  assert.equal(L.workoutDayStatus(st.state, L.addDays(MON, -1), today), null); // before start
+  assert.equal(L.workoutDayStatus(st.state, L.addDays(today, 3), today), null); // future
+  const c = L.workoutDayCounts(st.state, MON, SUN, SUN);
+  assert.equal(c.partial, 1); assert.equal(c.skipped, 1); assert.ok(c.missed >= 1);
+});
+
+test("skip records the plan; undoing the skip removes it; skipped day still counts as a gap for each planned exercise", () => {
+  const st = fresh();
+  const plan = L.exercisesForDate(st.state, MON);
+  run(st, (s) => A.skipWorkout(s, MON, true));
+  assert.equal(L.getDay(st.state, MON).workout.plan.length, plan.length);
+  assert.equal(L.workoutStatus(st.state, MON), "skipped");
+  const gaps = L.exerciseGaps(st.state, MON, MON, TUE);
+  assert.equal(gaps.length, plan.length);
+  assert.equal(gaps.reduce((a, g) => a + g.gap, 0), plan.reduce((a, e) => a + e.sets, 0));
+  run(st, (s) => A.skipWorkout(s, MON, false));
+  assert.equal(L.getDay(st.state, MON).workout, undefined);
+});
+
+test("exercise gaps: done sets reduce the gap; a fully done exercise isn't listed; today's unfinished day isn't counted", () => {
+  const st = fresh();
+  const [a, b] = L.exercisesForDate(st.state, MON);
+  run(st, (s) => { for (let i = 0; i < a.sets; i++) A.setSet(s, MON, a.id, i, "done"); A.setSet(s, MON, b.id, 0, "done"); });
+  const g = L.exerciseGaps(st.state, MON, MON, TUE);
+  assert.ok(!g.some((r) => r.id === a.id));
+  assert.equal(g.find((r) => r.id === b.id).gap, b.sets - 1);
+  assert.equal(L.exerciseGaps(st.state, MON, MON, MON).length, 0); // today, partial: not a gap yet
+});
+
+test("progress view shows the 28-day workout log and gaps; the skip button sits at the top of the workout tab", async () => {
+  const st = fresh();
+  run(st, (s) => A.skipWorkout(s, MON, true));
+  const V = await import("../public/tracker/views.js");
+  const ui = { tab: "progress", date: TUE, painTod: "morning", weightDraft: null, waistDraft: null, loadDraft: {}, rest: null, restLen: 60, autoRest: true, guided: true, prevPct: {}, banners: [] };
+  const html = V.progressView(st.state, ui);
+  assert.match(html, /Workout log, 28 days/); assert.match(html, /Exercise gaps/); assert.match(html, /⊘ 1 skipped/);
+  const w = V.workout(st.state, { ...ui, tab: "workout", date: MON });
+  assert.ok(w.indexOf("Workout skipped today") !== -1 && w.indexOf("Workout skipped today") < w.indexOf("Pre-session check"));
+});

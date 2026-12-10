@@ -606,6 +606,42 @@ export function adherence(state, from, to, today) {
   return { scheduled, completed, pct: scheduled ? Math.round((100 * completed) / scheduled) : null };
 }
 
+// Per-day workout status for tracking gaps: done / partial / skipped (you tapped Skip) / missed (a scheduled day
+// that ended with nothing logged and no skip) / pending (today, nothing yet) / null (rest, walk, future, before start).
+export function workoutDayStatus(state, date, today = ymd()) {
+  if (date < state.profile.startDate) return null;
+  const day = getDay(state, date);
+  if (day.workout?.skipped) return "skipped";
+  if (!isLoadedRoutine(routineForDate(state, date)) && !day.exPlan) return null;
+  const st = workoutStatus(state, date);
+  if (st) return st;
+  return date < today ? "missed" : date === today ? "pending" : null;
+}
+// Counts of each status over a date range.
+export function workoutDayCounts(state, from, to, today = ymd()) {
+  const c = { done: 0, partial: 0, skipped: 0, missed: 0 };
+  for (let d = from; d <= to; d = addDays(d, 1)) { const st = workoutDayStatus(state, d, today); if (st in c) c[st]++; }
+  return c;
+}
+// Which exercises keep getting dropped: planned vs done sets over finished scheduled days (today counts only if skipped).
+export function exerciseGaps(state, from, to, today = ymd()) {
+  const map = new Map();
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const st = workoutDayStatus(state, d, today);
+    if (!st || st === "pending" || (st === "partial" && d >= today)) continue;
+    const day = getDay(state, d);
+    const plan = day.workout?.skipped && day.workout.plan ? day.workout.plan : exercisesForDate(state, d).map((e) => ({ id: e.id, name: e.name, sets: e.sets }));
+    for (const p of plan) {
+      let done = 0;
+      for (let i = 0; i < p.sets; i++) if (day.sets?.[setKey(p.id, i)]?.status === "done") done++;
+      const r = map.get(p.id) || { id: p.id, name: p.name, planned: 0, done: 0, sessions: 0, dropped: 0 };
+      r.planned += p.sets; r.done += done; r.sessions++; if (!done) r.dropped++;
+      map.set(p.id, r);
+    }
+  }
+  return [...map.values()].map((r) => ({ ...r, gap: r.planned - r.done })).filter((r) => r.gap > 0).sort((a, b) => b.gap - a.gap || b.dropped - a.dropped);
+}
+
 export function phaseForDate(state, date) {
   const week = Math.floor(diffDays(date, state.profile.startDate) / 7) + 1;
   if (week < 1) return { week, phase: PHASES[0] };

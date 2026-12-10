@@ -329,3 +329,12 @@ label.field textarea { display: block; width: 100%; box-sizing: border-box; marg
 .row.nowrap { flex-wrap: nowrap; gap: 6px; align-items: center; justify-content: space-between; }
 .exrow .row strong { min-width: 1.5em; text-align: center; }
 .exrow .row button { min-width: 36px; min-height: 36px; padding: 4px 8px; }
+
+/* workout log strip: done / partial / skipped / missed per day */
+.pstrip .pcell.w-done { background: color-mix(in srgb, #3fbf94 22%, transparent); color: #1f7a5a; }
+.pstrip .pcell.w-partial { background: color-mix(in srgb, #f2a81d 24%, transparent); color: #8a5a00; }
+.pstrip .pcell.w-skipped { background: color-mix(in srgb, #7f93b3 26%, transparent); color: #4a5a78; }
+.pstrip .pcell.w-missed { background: color-mix(in srgb, #d9433b 20%, transparent); color: #b3261e; }
+.pstrip .pcell.w-pending .pdot, .pstrip .pcell.w-off .pdot { opacity: .45; }
+ul.gaps { padding-left: 18px; margin: 4px 0; }
+ul.gaps li { margin: 4px 0; }

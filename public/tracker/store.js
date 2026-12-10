@@ -199,7 +199,9 @@ export const actions = {
   skipWorkout(s, date, skipped) {
     const d = day(s, date);
     d.workout ||= {};
-    if (skipped) d.workout.skipped = true; else delete d.workout.skipped;
+    // The skip records what was planned, so gaps by exercise stay accurate even if the plan changes later.
+    if (skipped) { d.workout.skipped = true; d.workout.plan = exercisesForDate(s, date).map((e) => ({ id: e.id, name: e.name, sets: e.sets })); }
+    else { delete d.workout.skipped; delete d.workout.plan; }
     if (!Object.keys(d.workout).length) delete d.workout;
     prune(s, date);
   },
